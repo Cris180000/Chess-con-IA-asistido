@@ -41,7 +41,7 @@ export default function PlayMode({
     } else {
       runEvalOnly()
     }
-  }, [fen, aiFor, sfReady, depth])
+  }, [fen, aiFor, sfReady, depth, runAnalysis, runEvalOnly])
 
   // Full analysis: best move + Claude explanation
   const runAnalysis = useCallback(async () => {
@@ -60,7 +60,7 @@ export default function PlayMode({
       setSuggestion({ from, to, uci: move })
       setArrows([[from, to, LINE_COLORS[0]]])
       const piece = currentGame.get(from)?.type || ''
-      explain({ fen: currentFen, from, to, piece, turn: currentGame.turn(), pgn: currentGame.pgn() })
+      explain({ fen: currentFen, from, to, piece, turn: currentGame.turn(), evalScore: result.evalScore, pgn: currentGame.pgn() })
     } catch (e) {
       console.error('Analysis error:', e)
     } finally {
