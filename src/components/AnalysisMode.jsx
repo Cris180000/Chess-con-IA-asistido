@@ -44,7 +44,7 @@ export default function AnalysisMode({ game, sf, moveList }) {
     // After White moves → Black to move → negate. After Black moves → White to move → keep.
     function toWhitePerspective(score, fenAfterMove) {
       const g = new Chess(fenAfterMove)
-      return g.turn() === 'w' ? score : -score
+      return g.turn() === 'b' ? -score : score
     }
 
     try {
@@ -94,7 +94,7 @@ export default function AnalysisMode({ game, sf, moveList }) {
   const currentResult = cursor !== null ? results[cursor] : null
   const boardFen = currentResult?.fenAfter ?? game.fen()
 
-  const bestArrow = currentResult?.bestMove
+  const bestArrow = currentResult?.bestMove && currentResult.bestMove.length >= 4
     ? [[currentResult.bestMove.slice(0,2), currentResult.bestMove.slice(2,4), 'rgba(58,200,0,0.75)']]
     : []
 
