@@ -202,3 +202,13 @@ h1 { font-size: 28px; letter-spacing: .2em; color: #c9a227; text-transform: uppe
 .progress-bar { height: 6px; background: #222; border-radius: 3px; overflow: hidden; }
 .progress-fill { height: 100%; background: #b8860b; transition: width 0.3s; }
 .move-active { background: rgba(184,134,11,0.2); border-radius: 3px; padding: 1px 3px; }
+
+/* ── PGNMode ── */
+.pgn-textarea {
+  width: 100%; box-sizing: border-box;
+  background: #1a1a1a; color: #f0d9b5;
+  border: 1px solid #333; border-radius: 4px;
+  padding: 8px; font-family: monospace; font-size: 12px;
+  resize: vertical;
+}
+.pgn-textarea:focus { outline: none; border-color: #b8860b; }
