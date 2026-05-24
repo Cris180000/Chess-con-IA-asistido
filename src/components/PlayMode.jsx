@@ -49,16 +49,18 @@ export default function PlayMode({
     analyzingRef.current = true
     setSuggestion(null)
     setArrows([])
+    const currentFen = playGame.fen()
+    const currentGame = playGame
     try {
-      const result = await getBestMove({ fen: playGame.fen(), depth })
+      const result = await getBestMove({ fen: currentFen, depth })
       const move = result?.move
       if (!move || move === '(none)') return
       const from = move.slice(0, 2)
       const to   = move.slice(2, 4)
       setSuggestion({ from, to, uci: move })
       setArrows([[from, to, LINE_COLORS[0]]])
-      const piece = playGame.get(from)?.type || ''
-      explain({ fen: playGame.fen(), from, to, piece, turn: playGame.turn(), pgn: playGame.pgn() })
+      const piece = currentGame.get(from)?.type || ''
+      explain({ fen: currentFen, from, to, piece, turn: currentGame.turn(), pgn: currentGame.pgn() })
     } catch (e) {
       console.error('Analysis error:', e)
     } finally {
