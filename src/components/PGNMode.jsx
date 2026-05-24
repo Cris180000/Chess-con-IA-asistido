@@ -31,6 +31,7 @@ export default function PGNMode({ sf }) {
       setBestArrow([])
     } catch {
       setError('PGN inválido. Verifica el formato e inténtalo de nuevo.')
+      setBestArrow([])
     }
   }
 
