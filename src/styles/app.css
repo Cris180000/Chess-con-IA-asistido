@@ -167,6 +167,14 @@ h1 { font-size: 28px; letter-spacing: .2em; color: #c9a227; text-transform: uppe
   transition: color 0.2s;
 }
 .tab-btn:hover { color: #ccc; }
+
+/* ── PuzzleMode ── */
+.board-placeholder {
+  width: 480px; height: 480px;
+  background: #1a1a1a; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  color: #555; font-size: 16px;
+}
 .tab-btn.active {
   color: #f0d9b5;
   border-bottom-color: #b8860b;
