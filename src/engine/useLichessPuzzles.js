@@ -80,7 +80,11 @@ export function useLichessPuzzles() {
 
     // Apply the engine's reply automatically
     const reply = remaining[0]
-    gameCopy.move({ from: reply.slice(0,2), to: reply.slice(2,4), promotion: reply[4] || 'q' })
+    const replyResult = gameCopy.move({ from: reply.slice(0,2), to: reply.slice(2,4), promotion: reply[4] || 'q' })
+    if (!replyResult) {
+      setError('Invalid engine reply move: ' + reply)
+      return true
+    }
     setGame(gameCopy)
     setFen(gameCopy.fen())
     setSolution(remaining.slice(1))
@@ -91,7 +95,8 @@ export function useLichessPuzzles() {
     if (!game || solution.length === 0) return
     const gameCopy = new Chess(game.fen())
     for (const uci of solution) {
-      gameCopy.move({ from: uci.slice(0,2), to: uci.slice(2,4), promotion: uci[4] || 'q' })
+      const r = gameCopy.move({ from: uci.slice(0,2), to: uci.slice(2,4), promotion: uci[4] || 'q' })
+      if (!r) { setError('Invalid solution move: ' + uci); return }
     }
     setGame(gameCopy)
     setFen(gameCopy.fen())
