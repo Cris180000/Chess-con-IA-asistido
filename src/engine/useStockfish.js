@@ -79,6 +79,7 @@ export function useStockfish() {
         console.error('Stockfish worker error:', err)
         setStatus('⚠️ Error cargando Stockfish')
         setReady(false)
+        resolverRef.current = null
       }
 
       worker.postMessage('uci')
