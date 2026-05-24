@@ -1,20 +1,19 @@
 // src/engine/useStockfish.js
-// Wrapper completo para Stockfish 16 WASM con soporte multi-thread
-// Requiere las cabeceras COOP/COEP configuradas en vite.config.js
-
 import { useEffect, useRef, useCallback, useState } from 'react'
 
 const SF_PATH = '/node_modules/stockfish/src/stockfish-nnue-16.js'
 
 export function useStockfish() {
-  const workerRef = useRef(null)
-  const resolverRef = useRef(null)
-  const [ready, setReady] = useState(false)
-  const [status, setStatus] = useState('Iniciando Stockfish...')
+  const workerRef      = useRef(null)
+  const resolverRef    = useRef(null)
+  const pendingLines   = useRef({})        // { rank: { rank, move, score } }
+  const [ready, setReady]       = useState(false)
+  const [status, setStatus]     = useState('Iniciando Stockfish...')
+  const [evalScore, setEvalScore] = useState(0)
+  const [lines, setLines]       = useState([])  // [{ rank, move, score }]
 
   useEffect(() => {
     let worker
-
     try {
       worker = new Worker(SF_PATH)
 
@@ -22,6 +21,7 @@ export function useStockfish() {
         if (data === 'uciok') {
           worker.postMessage('setoption name Hash value 256')
           worker.postMessage('setoption name Threads value 4')
+          worker.postMessage('setoption name MultiPV value 3')
           worker.postMessage('isready')
           return
         }
@@ -31,24 +31,46 @@ export function useStockfish() {
           return
         }
         if (data.startsWith('bestmove') && resolverRef.current) {
-          const parts = data.split(' ')
-          const move = parts[1]       // e.g. "e2e4"
-          const ponder = parts[3]     // siguiente movimiento anticipado
-          resolverRef.current({ move, ponder })
+          const move   = data.split(' ')[1]
+          const ponder = data.split(' ')[3]
+          const finalLines = Object.values(pendingLines.current)
+            .sort((a, b) => a.rank - b.rank)
+          const finalEval = finalLines[0]?.score ?? 0
+          resolverRef.current({ move, ponder, evalScore: finalEval, lines: finalLines })
           resolverRef.current = null
+          return
         }
-        // Captura info lines para mostrar evaluación
-        if (data.startsWith('info depth') && resolverRef.current) {
-          const depthMatch = data.match(/depth (\d+)/)
-          const scoreMatch = data.match(/score cp (-?\d+)/)
-          const mateMatch  = data.match(/score mate (-?\d+)/)
-          const pvMatch    = data.match(/ pv (.+)/)
-          if (depthMatch) {
-            const depth = depthMatch[1]
-            const score = scoreMatch ? scoreMatch[1] : null
-            const mate  = mateMatch  ? mateMatch[1]  : null
-            const pv    = pvMatch    ? pvMatch[1].split(' ').slice(0, 5).join(' ') : ''
-            setStatus(`depth ${depth} · ${mate ? `mate en ${Math.abs(mate)}` : score ? `eval ${score > 0 ? '+' : ''}${(score / 100).toFixed(2)}` : ''} · ${pv}`)
+        if (data.startsWith('info') && data.includes('depth')) {
+          const multipvMatch = data.match(/multipv (\d+)/)
+          const depthMatch   = data.match(/depth (\d+)/)
+          const scoreMatch   = data.match(/score cp (-?\d+)/)
+          const mateMatch    = data.match(/score mate (-?\d+)/)
+          const pvMatch      = data.match(/ pv (\S+)/)
+
+          if (!depthMatch) return
+
+          const score = scoreMatch
+            ? +scoreMatch[1]
+            : mateMatch
+            ? (+mateMatch[1] > 0 ? 9999 : -9999)
+            : null
+
+          if (multipvMatch && pvMatch && score !== null) {
+            const rank = +multipvMatch[1]
+            pendingLines.current = {
+              ...pendingLines.current,
+              [rank]: { rank, move: pvMatch[1], score }
+            }
+            const sorted = Object.values(pendingLines.current).sort((a, b) => a.rank - b.rank)
+            setLines(sorted)
+            if (rank === 1) {
+              setEvalScore(score)
+              setStatus(`depth ${depthMatch[1]} · ${mateMatch
+                ? `mate en ${Math.abs(+mateMatch[1])}`
+                : `eval ${score > 0 ? '+' : ''}${(score / 100).toFixed(2)}`}`)
+            }
+          } else if (!multipvMatch && score !== null) {
+            setEvalScore(score)
           }
         }
       }
@@ -68,21 +90,19 @@ export function useStockfish() {
     return () => worker?.terminate()
   }, [])
 
-  // Calcula el mejor movimiento dado un FEN
-  // Devuelve una Promise que resuelve con { move, ponder }
   const getBestMove = useCallback(({ fen, depth = 18, movetime = null }) => {
     return new Promise((resolve, reject) => {
       if (!workerRef.current || !ready) {
         reject(new Error('Stockfish no está listo'))
         return
       }
+      pendingLines.current = {}
+      setLines([])
       resolverRef.current = resolve
       workerRef.current.postMessage('position fen ' + fen)
-      if (movetime) {
-        workerRef.current.postMessage(`go movetime ${movetime}`)
-      } else {
-        workerRef.current.postMessage(`go depth ${depth}`)
-      }
+      workerRef.current.postMessage(
+        movetime ? `go movetime ${movetime}` : `go depth ${depth}`
+      )
     })
   }, [ready])
 
@@ -90,5 +110,5 @@ export function useStockfish() {
     workerRef.current?.postMessage('stop')
   }, [])
 
-  return { ready, status, getBestMove, stop }
+  return { ready, status, evalScore, lines, getBestMove, stop }
 }
