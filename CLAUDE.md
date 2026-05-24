@@ -12,7 +12,7 @@ El objetivo: que cualquier jugador, sin importar su bando (blancas o negras), re
 sugerencias del mejor movimiento posible con explicación en español, como si Magnus Carlsen
 estuviera mirando por encima del hombro.
 
-**Creador:** Cris — desarrollador web y fundador de Romero Web Solutions (Sevilla, España).
+**Creador:** Cris — desarrollador web y fundador de Romero Web Solutions (Granada, España).
 **Contexto:** proyecto propio / demo de agencia de IA.
 
 ---
